@@ -29,35 +29,98 @@ até a entrega do paciente. Tudo pode ser acompanhado ao vivo num **painel web**
 
 ## 1. Requisitos
 
-* **Python 3.10 a 3.14** (o SPADE 4.1.4 ainda não funciona no Python 3.15).
-* Windows, Linux ou macOS. Nada além do Python: o servidor de mensagens XMPP já vem embutido no SPADE.
-* Um navegador para o painel.
+* Um computador com **Windows 10/11**, **Linux** ou **macOS** e **internet** (só na primeira vez, para baixar as bibliotecas).
+* **Python 3.10, 3.11, 3.12, 3.13 ou 3.14**. Recomendamos o **3.12**.
+  O **3.15 não serve**: a biblioteca de agentes (SPADE 4.1.4) ainda não instala nele.
+* Um navegador (Chrome, Edge, Firefox...).
 
-Para ver suas versões instaladas no Windows: `py -0`.
+Não precisa instalar mais nada: o servidor de mensagens XMPP já vem embutido no SPADE.
 
-## 2. Instalação
+## 2. Instalação passo a passo (PC sem nada instalado)
 
-Dentro da pasta `samu_sma`:
+### Passo 1: instalar o Python 3.12
+
+**Windows**
+
+1. Abra https://www.python.org/downloads/release/python-31210/
+2. Role até **Files** e clique em **Windows installer (64-bit)**.
+3. Abra o arquivo baixado. **Na primeira tela, marque a caixa "Add python.exe to PATH"** (fica embaixo).
+4. Clique em **Install Now** e espere terminar. Depois clique em **Close**.
+
+Para conferir, abra o **PowerShell** (menu Iniciar → digite `powershell` → Enter) e rode:
 
 ```powershell
-py -3.12 -m venv venv                 # use uma versão entre 3.10 e 3.14
-.\venv\Scripts\activate               # Linux/macOS: source venv/bin/activate
-pip install -r requirements.txt
+py -0
 ```
+
+Deve aparecer uma linha com `3.12`. Se você já tinha outro Python, ele aparece também; não tem problema.
+
+**Linux (Ubuntu/Debian)**
+
+```bash
+sudo apt update
+sudo apt install python3 python3-venv python3-pip
+python3 --version        # precisa ser 3.10 a 3.14
+```
+
+**macOS**: baixe e instale o **macOS 64-bit universal2 installer** na mesma página do Python 3.12.
+
+### Passo 2: descompactar o projeto
+
+1. Clique com o botão direito no `.zip` → **Extrair tudo...** → **Extrair**.
+2. Entre na pasta extraída até ver os arquivos `iniciar.bat`, `painel.py` e `README.md`.
+
+> **Importante:** não rode o projeto de dentro do `.zip` sem extrair. Evite também pastas sincronizadas
+> com OneDrive se der erro de permissão; a Área de Trabalho ou `C:\samu_sma` funcionam bem.
+
+### Passo 3: rodar
+
+**Windows (jeito fácil):** dê **dois cliques em `iniciar.bat`**.
+
+* Na primeira vez ele cria o ambiente e instala as bibliotecas (de 1 a 3 minutos, precisa de internet).
+* Depois o painel abre sozinho no navegador em `http://localhost:8080`.
+* Nas próximas vezes abre direto, em poucos segundos.
+* Se o Windows mostrar "O Windows protegeu o computador", clique em **Mais informações → Executar assim mesmo**.
+* **Não feche a janela preta** enquanto estiver usando o painel. Para encerrar, feche-a.
+
+**Linux/macOS:** abra o terminal na pasta do projeto e rode `bash iniciar.sh`.
+
+No painel, clique em **Iniciar simulação**. Nada roda antes disso.
+
+### Instalação manual (se preferir digitar os comandos)
+
+Abra o PowerShell **dentro da pasta do projeto** (no Explorador de Arquivos, clique na barra de endereço,
+digite `powershell` e aperte Enter). Depois rode um comando de cada vez:
+
+```powershell
+py -3.12 -m venv venv
+.\venv\Scripts\python -m pip install -r requirements.txt
+$env:PYTHONUTF8=1
+.\venv\Scripts\python painel.py --abrir
+```
+
+Linux/macOS:
+
+```bash
+python3 -m venv venv
+venv/bin/python -m pip install -r requirements.txt
+venv/bin/python painel.py --abrir
+```
+
+Os comandos chamam o Python de dentro do `venv` diretamente, então não é preciso "ativar" o ambiente
+(no Windows, o `activate` costuma ser bloqueado pela política de scripts).
 
 ## 3. Como rodar
 
 ### Painel web interativo (recomendado)
 
-```powershell
-$env:PYTHONUTF8=1                     # só no Windows: acentos corretos no terminal
-python painel.py --abrir
-```
-
-Abre `http://localhost:8080`. Nada roda até você clicar em **Iniciar simulação**.
-Para encerrar o painel: `Ctrl+C` no terminal.
+Dois cliques em `iniciar.bat` (ou `bash iniciar.sh`). Abre `http://localhost:8080`.
+Clique em **Iniciar simulação**. Para encerrar: feche a janela preta ou aperte `Ctrl+C` nela.
 
 ### Simulação no terminal
+
+No PowerShell, dentro da pasta, troque `python` por `.\venv\Scripts\python` (Linux/macOS: `venv/bin/python`).
+
 
 | Comando | O que faz |
 |---|---|
@@ -120,7 +183,7 @@ No fim de cada execução o relatório é impresso e salvo em `resultados/relato
 | Indicador | simples | utilidade |
 |---|---|---|
 | Graves atendidos por USA | 36% | 61% |
-| Graves dentro da meta (8 min) | 61% | 56% |
+| Graves dentro da meta (12 min) | 61% | 56% |
 | Tempo médio até a vítima: graves | 13,1 min | 13,7 min |
 | Tempo médio até a vítima: leves | 8,9 min | 14,8 min |
 | Espera média na fila do regulador | 0,9 min | 2,3 min |
@@ -167,7 +230,8 @@ Ontologias: `registro`, `chamado`, `despacho`, `leito`, `missao`, `monitoramento
 ## 8. Testes
 
 ```powershell
-python -m unittest discover -s tests -v
+$env:PYTHONUTF8=1
+.\venv\Scripts\python -m unittest discover -s tests -v
 ```
 
 20 testes, cerca de 45 s:
@@ -184,6 +248,8 @@ python -m unittest discover -s tests -v
 ```
 samu_sma/
 ├── main.py                 simulação (terminal): sobe o XMPP, os agentes e o relógio do ambiente
+├── iniciar.bat             prepara o ambiente e abre o painel (Windows, dois cliques)
+├── iniciar.sh              o mesmo para Linux/macOS
 ├── painel.py               painel web interativo
 ├── comparar.py             compara as estratégias em várias seeds
 ├── requirements.txt
@@ -213,9 +279,20 @@ Ao incluir um texto novo de ligação, inclua também o resultado esperado em `t
 
 | Sintoma | Solução |
 |---|---|
-| `No matching distribution found for spade==4.1.4` | o Python é 3.15 ou mais novo: crie o venv com 3.10–3.14 (`py -3.12 -m venv venv`) |
-| Erro de acentuação (`UnicodeEncodeError`) no Windows | rode `$env:PYTHONUTF8=1` antes |
-| Porta 8080 ocupada | `python painel.py --porta 9000` |
-| Painel parado em "Iniciando agentes…" | aguarde uns 5 s; se continuar, veja o terminal do `painel.py` |
-| `No Python at '...'` ao rodar o venv | o venv foi criado com um Python que não existe mais nesse caminho: apague a pasta `venv` e refaça a instalação |
+| `iniciar.bat` diz que não encontrou o Python | instale o Python 3.12 (passo 1) marcando **Add python.exe to PATH**; feche e abra o `iniciar.bat` de novo |
+| `'py' não é reconhecido` / `'python' não é reconhecido` | o Python não foi instalado ou faltou marcar **Add python.exe to PATH**: rode o instalador de novo, escolha **Modify** e marque essa opção, ou reinstale |
+| Ao digitar `python` abre a Microsoft Store | é um atalho do Windows, não o Python de verdade: instale pelo python.org (passo 1) |
+| `No matching distribution found for spade==4.1.4` | o Python é 3.15 ou mais novo: instale o 3.12 e apague a pasta `venv` (o `iniciar.bat` usa o 3.12 sozinho) |
+| `No Python at '...'` ou erro logo ao abrir | a pasta `venv` veio de outro computador ou de um Python que foi removido: apague a pasta `venv` e rode o `iniciar.bat` de novo |
+| `execução de scripts foi desabilitada` ao rodar `activate` | não precisa ativar: use `iniciar.bat` ou os comandos com `.\venv\Scripts\python` |
+| Erro de acentuação (`UnicodeEncodeError`) | rode `$env:PYTHONUTF8=1` antes (o `iniciar.bat` já faz isso) |
+| Firewall do Windows pergunta sobre o Python | pode clicar em **Permitir** (é só a conexão local do painel) ou cancelar; funciona dos dois jeitos |
+| O navegador não abriu sozinho | abra manualmente `http://localhost:8080` |
+| Porta 8080 ocupada | `.\venv\Scripts\python painel.py --abrir --porta 9000` e abra `http://localhost:9000` |
+| Painel parado em "Iniciando agentes…" | aguarde uns 5 s; se continuar, veja as mensagens na janela preta |
 | "Ligar para o 192" desativado | a simulação precisa estar rodando e ao vivo (não pausada na linha do tempo) |
+
+### Ao enviar o projeto em `.zip`
+
+**Não inclua a pasta `venv`** (nem `__pycache__`): ela só funciona no computador onde foi criada e pesa
+centenas de MB. Quem receber o `.zip` só precisa dar dois cliques em `iniciar.bat`, que cria o `venv` de novo.
