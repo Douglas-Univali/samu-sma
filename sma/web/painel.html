@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SAMU-SMA — Painel</title>
+<link rel="stylesheet" href="/static/painel.css?v=17">
+</head>
+<body>
+<header>
+  <div class="brand"><b>SAMU-SMA</b><span>Sistema multiagente de regulação de ambulâncias · SPADE · FIPA-ACL · Contract Net</span></div>
+  <span class="status" id="status"><i></i><span id="statusTxt">Pronto</span></span>
+</header>
+
+<div class="layout">
+  <!-- ======================= quadro principal ======================= -->
+  <div class="card" id="cardMapa">
+    <div class="mapa-top">
+      <div>
+        <p class="card-t">Cidade simulada</p>
+        <p class="card-d" id="tamCidade">20 × 20 quadras · cada quadra ≈ 500 m</p>
+      </div>
+      <div class="stats">
+        <div class="stat"><div class="n tnum" id="sTotal">0</div><div class="l">Chamados recebidos</div></div>
+        <div class="stat"><div class="n tnum" id="sFila">0</div><div class="l">Aguardando ambulância</div></div>
+        <div class="stat"><div class="n tnum" id="sAtend">0</div><div class="l">Em atendimento</div></div>
+        <div class="stat"><div class="n tnum" id="sConc">0</div><div class="l">Concluídos</div></div>
+      </div>
+      <div class="tempo-box">
+        <div class="lbl">Tempo simulado</div>
+        <div class="val tnum" id="tempoVal">0 min <small>de 150 min</small></div>
+        <div class="progress"><div id="tempoBar"></div></div>
+      </div>
+    </div>
+
+    <div class="mapa-wrap">
+      <canvas id="mapa" width="700" height="700"></canvas>
+      <div class="tip" id="tip"></div>
+      <div class="overlay" id="overlay">
+        <h3>Pronto para iniciar</h3>
+        <p>A central do SAMU é simulada por agentes que conversam entre si. Clique em <b>Iniciar simulação</b> para acompanhar em tempo real.</p>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <div class="tb-row">
+        <span class="tb-label">Execução</span>
+        <div class="grupo">
+          <button class="btn primary" id="bRodar">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg>Iniciar simulação</button>
+          <button class="btn" id="bPausa" disabled>Pausar</button>
+          <button class="btn" id="bRecomecar">Reiniciar</button>
+          <button class="btn" id="bParar" disabled>Encerrar</button>
+        </div>
+        <span class="spacer"></span>
+        <span class="tb-label" style="min-width:auto">Velocidade</span>
+        <div class="seg" id="vel"></div>
+        <button class="btn ghost sm" id="bMsgs" title="Mostrar ou ocultar as mensagens viajando entre os agentes no mapa">Mensagens no mapa: ligadas</button>
+        <button class="btn ghost sm" id="bRotulos" title="Mostrar ou ocultar o resumo de cada agente no mapa">Resumos: ligados</button>
+        <button class="btn ghost sm" id="bConfig">Configurações</button>
+      </div>
+      <div class="tb-row">
+        <span class="tb-label">Linha do tempo</span>
+        <div class="grupo">
+          <button class="btn sm" id="bVoltar10">−10 min</button>
+          <button class="btn sm" id="bVoltar1">−1 min</button>
+        </div>
+        <input type="range" id="linha" min="0" max="0" value="0" aria-label="Linha do tempo">
+        <div class="grupo">
+          <button class="btn sm" id="bAvancar1">+1 min</button>
+          <button class="btn sm secondary" id="bAoVivo">Ao vivo</button>
+        </div>
+        <span id="tempoTxt">—</span>
+      </div>
+      <div class="tb-row" id="linhaLig">
+        <span class="tb-label">Nova ligação</span>
+        <input type="text" id="ligTexto" maxlength="300" autocomplete="off"
+               placeholder="Digite o relato, ex.: senhor de 70 anos com dor forte no peito e falta de ar" aria-label="Relato da ligação">
+        <button class="btn sm" id="bLigLocal" title="Clique e depois escolha o local da vítima no mapa">Local: sorteado</button>
+        <button class="btn sm primary" id="bLigar" disabled>Ligar para o 192</button>
+        <span id="ligMsg" class="lig-msg"></span>
+      </div>
+      <div class="config" id="config">
+        <div class="campo"><label for="cidade">Cidade</label><select id="cidade">
+          <option value="normal">Padrão · 20×20, 5 ambulâncias, 3 hospitais</option>
+          <option value="grande">Grande · 30×30, 7 ambulâncias, 4 hospitais</option></select></div>
+        <div class="campo"><label for="estrategia">Estratégia do regulador</label><select id="estrategia">
+          <option value="utilidade">Utilidade (SMA)</option><option value="simples">Simples (comparação)</option></select></div>
+        <div class="campo"><label for="seed">Semente aleatória</label><input type="number" id="seed" value="42"></div>
+        <div class="campo"><label for="duracao">Duração (minutos simulados)</label><input type="number" id="duracao" value="150" min="20" max="600"></div>
+        <div class="nota">As configurações valem a partir da próxima execução.</div>
+      </div>
+    </div>
+    <div class="pad-b"></div>
+  </div>
+
+  <!-- ======================= lateral ======================= -->
+  <div class="lateral">
+    <div class="card">
+      <div class="card-h"><p class="card-t">Legenda</p></div>
+      <div class="card-c leg">
+        <div class="tit">Vítimas</div>
+        <span><i class="sw" style="background:var(--red)"></i>Grave</span>
+        <span><i class="sw" style="background:var(--amber)"></i>Moderada</span>
+        <span><i class="sw" style="background:var(--green)"></i>Leve</span>
+        <span></span>
+        <div class="tit">Ambulâncias</div>
+        <span><i class="sw q" style="background:var(--blue)"></i>USA · com médico</span>
+        <span><i class="sw q" style="background:var(--violet)"></i>USB · básica</span>
+        <div class="tit">Mapa</div>
+        <span><i class="sw q" style="background:rgba(245,158,11,.45)"></i>Trânsito lento (2×)</span>
+        <span><i class="sw q" style="background:rgba(239,68,68,.55)"></i>Trânsito parado (3×)</span>
+        <span><i class="sw q" style="background:#fafafa"></i>Hospital</span>
+        <span><i class="sw q" style="border:1.5px dashed #8b5cf6;background:none"></i>Base da ambulância</span>
+        <span><i class="sw" style="height:0;border-top:2px dashed #3b82f6;border-radius:0"></i>Rota em missão</span>
+        <span><i class="sw" style="height:0;border-top:2px dotted #71717a;border-radius:0"></i>Voltando à base</span>
+        <span><i class="sw q" style="border:1.5px solid #facc15;background:none"></i>Central 192 (Triagem e Regulador)</span>
+        <span><i class="sw" style="background:#facc15"></i>Mensagem entre agentes</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><p class="card-t">Ambulâncias</p><p class="card-d">O que cada uma está fazendo agora. Clique para ver o histórico.</p></div>
+      <div class="card-c lista-l" id="frota"><div class="vazio">Aparecem ao iniciar a simulação.</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><p class="card-t">Hospitais</p><p class="card-d">Especialidades e ocupação dos leitos.</p></div>
+      <div class="card-c lista-l" id="hosp"><div class="vazio">Aparecem ao iniciar a simulação.</div></div>
+      <div class="card-c" style="padding-top:0;display:flex;gap:14px;font-size:12px;color:var(--muted-fg)">
+        <span><i class="leito int" style="display:inline-block;vertical-align:1px;margin-right:5px"></i>Internado</span>
+        <span><i class="leito res" style="display:inline-block;vertical-align:1px;margin-right:5px"></i>Reservado</span>
+        <span><i class="leito" style="display:inline-block;vertical-align:1px;margin-right:5px"></i>Livre</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ======================= central de informações ======================= -->
+<div class="card central">
+  <div class="tabs">
+    <div class="tab sel" data-aba="hist">Histórico</div>
+    <div class="tab" data-aba="cham">Chamados</div>
+    <div class="tab" data-aba="ind">Indicadores</div>
+    <div class="tab" data-aba="ags">Agentes</div>
+    <div class="tab" data-aba="cmp">Comparar estratégias</div>
+  </div>
+
+  <div class="aba-c sel" id="aba-hist">
+    <p class="dica">Registro de tudo o que os agentes fizeram, minuto a minuto. Cada linha diz <b>quem</b> fez, <b>para quem</b> e <b>o quê</b>.
+      Clique numa linha de mensagem para ver os dados que ela carregava.</p>
+    <div class="filtros">
+      <div class="seg" id="hOrdem"><button class="on" data-o="asc">Mais antigos primeiro</button><button data-o="desc">Mais recentes primeiro</button></div>
+      <span class="tg" data-cat="chamado">Chamados</span>
+      <span class="tg" data-cat="negociacao">Mensagens</span>
+      <span class="tg" data-cat="acao">Sensores e atuadores</span>
+      <span class="tg" data-cat="ambiente">Ambiente</span>
+      <label>Agente <select id="fAgente"><option value="">Todos</option></select></label>
+      <label>Chamado <select id="fChamado"><option value="">Todos</option></select></label>
+      <button class="btn sm ghost" id="limpar" style="display:none">Limpar filtros</button>
+      <span class="muted" id="hConta" style="font-size:12px;margin-left:auto"></span>
+    </div>
+    <div class="feed" id="feedBox">
+      <div class="linha cab"><span>Tipo</span><span>Quem</span><span>Para quem</span><span>O que aconteceu</span></div>
+      <div id="feed"><div class="vazio" style="padding:14px">Nenhum registro ainda. Inicie a simulação.</div></div>
+    </div>
+  </div>
+
+  <div class="aba-c" id="aba-cham">
+    <p class="dica">Clique num chamado para ver o caminho dele entre os agentes no Histórico.</p>
+    <div class="tabela-box"><table id="chamados"></table></div>
+  </div>
+
+  <div class="aba-c" id="aba-ind">
+    <div class="kpis" id="kpis"></div>
+    <table id="tabgrav"></table>
+    <p class="dica" style="margin-top:12px" id="msgsPerf"></p>
+  </div>
+
+  <div class="aba-c" id="aba-ags">
+    <p class="dica">Quem é cada agente, o que quer, o que percebe (sensores), o que faz (atuadores), como se comporta e com quem conversa.</p>
+    <div class="fluxo" id="fluxo"></div>
+    <div class="ags" id="ags"></div>
+  </div>
+
+  <div class="aba-c" id="aba-cmp">
+    <p class="dica">Roda a simulação duas vezes com as <b>mesmas ligações</b> (mesmas sementes): uma com a estratégia <b>simples</b>
+      (fila por ordem de chegada e ambulância mais próxima) e outra com a estratégia <b>utilidade</b> do SMA (fila por gravidade,
+      USA para casos graves e renegociação). A cidade e a duração vêm das Configurações. Leva cerca de 15 segundos por execução.</p>
+    <div class="cmp-ctl">
+      <div class="campo"><label for="cmpSeeds">Sementes (até 5, separadas por vírgula)</label><input type="text" id="cmpSeeds" value="1, 2, 3"></div>
+      <button class="btn primary" id="bComparar">Rodar comparação</button>
+      <span class="muted" id="cmpInfo"></span>
+    </div>
+    <div class="progress cmp-prog" id="cmpProg" style="display:none"><div id="cmpBar"></div></div>
+    <div id="cmpRes"></div>
+  </div>
+</div>
+
+<script src="/static/painel.js?v=17"></script>
+</body>
+</html>

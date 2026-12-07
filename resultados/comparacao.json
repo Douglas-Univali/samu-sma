@@ -1,0 +1,38 @@
+{
+  "Resposta média VERMELHO (min)": {
+    "simples": 13.1,
+    "utilidade": 13.7
+  },
+  "VERMELHO dentro da meta (%)": {
+    "simples": 61,
+    "utilidade": 55.7
+  },
+  "Resposta média AMARELO (min)": {
+    "simples": 11.8,
+    "utilidade": 12.4
+  },
+  "Resposta média VERDE (min)": {
+    "simples": 8.9,
+    "utilidade": 14.8
+  },
+  "Vermelhos atendidos por USA (%)": {
+    "simples": 36,
+    "utilidade": 61.3
+  },
+  "Espera média na fila (min)": {
+    "simples": 0.9,
+    "utilidade": 2.3
+  },
+  "Renegociações (preempções)": {
+    "simples": 0,
+    "utilidade": 0.3
+  },
+  "Chamados concluídos": {
+    "simples": 12.7,
+    "utilidade": 12.7
+  },
+  "Mensagens ACL": {
+    "simples": 582.7,
+    "utilidade": 607
+  }
+}

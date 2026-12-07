@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SAMU-SMA: sistema multiagente de regulação de ambulâncias</title>
+<style>
+  :root { --bg:#09090b; --card:#111114; --line:#27272a; --txt:#fafafa; --mut:#a1a1aa; --red:#ef4444; --blue:#3b82f6; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--txt); font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  .wrap { max-width:1100px; margin:0 auto; padding:0 20px; }
+  header { border-bottom:1px solid var(--line); padding:56px 0 40px; }
+  h1 { font-size:clamp(32px,6vw,52px); margin:0 0 8px; letter-spacing:-.02em; }
+  h2 { font-size:26px; margin:56px 0 12px; }
+  h3 { margin:0 0 6px; font-size:17px; }
+  p { color:var(--mut); margin:0 0 14px; }
+  .sub { font-size:19px; max-width:760px; }
+  .tags { display:flex; flex-wrap:wrap; gap:8px; margin:18px 0 26px; }
+  .tags span { border:1px solid var(--line); border-radius:999px; padding:3px 12px; font-size:13px; color:var(--mut); }
+  .btns { display:flex; flex-wrap:wrap; gap:10px; }
+  a.btn { display:inline-block; padding:9px 16px; border-radius:8px; border:1px solid var(--line); color:var(--txt); text-decoration:none; font-weight:600; font-size:14px; }
+  a.btn.pri { background:var(--txt); color:var(--bg); border-color:var(--txt); }
+  a { color:#93c5fd; }
+  img { max-width:100%; display:block; border:1px solid var(--line); border-radius:10px; }
+  figure { margin:0 0 28px; }
+  figcaption { color:var(--mut); font-size:14px; margin-top:8px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr)); gap:14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px; }
+  .card p { margin:0; font-size:15px; }
+  .card small { color:var(--red); font-weight:600; }
+  table { width:100%; border-collapse:collapse; font-size:15px; }
+  th, td { text-align:left; padding:10px 12px; border-bottom:1px solid var(--line); }
+  th { color:var(--mut); font-weight:600; }
+  .tbl { overflow-x:auto; background:var(--card); border:1px solid var(--line); border-radius:12px; }
+  ol li { color:var(--mut); margin-bottom:6px; } ol li b { color:var(--txt); }
+  pre { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; overflow-x:auto; font-size:14px; }
+  .duo { display:grid; grid-template-columns:1fr 260px; gap:24px; align-items:start; }
+  @media (max-width:760px) { .duo { grid-template-columns:1fr; } .duo img.cel { max-width:260px; } }
+  footer { border-top:1px solid var(--line); margin-top:64px; padding:28px 0 48px; color:var(--mut); font-size:14px; }
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>SAMU-SMA</h1>
+  <p class="sub">Sistema multiagente que simula a central do SAMU 192: triagem das ligações, escolha da ambulância e reserva de leito, tudo negociado entre agentes autônomos.</p>
+  <div class="tags"><span>Python 3.12</span><span>SPADE 4</span><span>FIPA-ACL</span><span>Contract Net</span><span>Painel web interativo</span></div>
+  <div class="btns">
+    <a class="btn pri" href="https://github.com/Douglas-Univali/samu-sma">Ver o código no GitHub</a>
+  </div>
+</div></header>
+
+<main class="wrap">
+  <h2>O painel ao vivo</h2>
+  <p>Mapa da cidade no centro, controles e linha do tempo embaixo e, à direita, o que cada ambulância está fazendo naquele minuto.</p>
+  <figure><img src="img/geral.png" alt="Visão geral do painel com o mapa da cidade" loading="lazy"></figure>
+
+  <h2>Os agentes</h2>
+  <div class="grid">
+    <div class="card"><small>Reativo simples</small><h3>Triagem</h3><p>A atendente do 192. Lê o relato em texto livre e classifica gravidade e especialidade.</p></div>
+    <div class="card"><small>Baseado em utilidade</small><h3>Regulador</h3><p>O médico regulador. Prioriza os graves, escolhe a ambulância e consegue o leito via Contract Net.</p></div>
+    <div class="card"><small>Baseado em objetivos (FSM)</small><h3>Ambulâncias USA e USB</h3><p>Dizem em quantos minutos chegam, vão até a vítima, levam ao hospital e voltam à base.</p></div>
+    <div class="card"><small>Reativo baseado em modelo</small><h3>Hospitais</h3><p>Aceitam ou recusam pacientes conforme a especialidade e os leitos livres.</p></div>
+    <div class="card"><small>Reativo</small><h3>DF</h3><p>Páginas amarelas: os agentes se registram e se encontram sem endereço fixo.</p></div>
+    <div class="card"><small>Observador</small><h3>Monitor</h3><p>Só observa: mede tempos, metas e mensagens e alimenta o painel.</p></div>
+  </div>
+
+  <h2>O caminho de um chamado</h2>
+  <ol>
+    <li><b>Ligação:</b> "meu pai está com dor forte no peito e suando frio".</li>
+    <li><b>Triagem</b> classifica como grave, cardiologia, e envia REQUEST ao Regulador.</li>
+    <li><b>Regulador</b> abre um Contract Net (CFP) com as ambulâncias, que respondem PROPOSE com o tempo de chegada.</li>
+    <li>Vence o <b>menor custo</b>: tempo de chegada + penalidades (USB em grave +5, USA em leve +4, desvio +3).</li>
+    <li>Com o paciente a bordo, novo <b>Contract Net com os hospitais</b>. Se o leito acabou, o hospital responde FAILURE e o Regulador tenta o próximo; sem vaga em lugar nenhum, entra a vaga zero.</li>
+    <li><b>Entrega</b> e internação. A ambulância volta à base.</li>
+  </ol>
+
+  <h2>O mapa</h2>
+  <figure><img src="img/mapa.png" alt="Mapa da cidade com vítimas, ambulâncias, hospitais e trânsito" loading="lazy">
+  <figcaption>Vítimas pela cor da gravidade, USA em azul, USB em roxo, trânsito lento e parado, e mensagens entre agentes em amarelo.</figcaption></figure>
+
+  <h2>Ligue para o 192 você mesmo</h2>
+  <figure><img src="img/ligacao.png" alt="Campo de nova ligação no painel" loading="lazy">
+  <figcaption>Digite um relato, escolha o local no mapa ou deixe sorteado, e veja a Triagem e o Regulador agirem.</figcaption></figure>
+
+  <h2>Histórico das mensagens FIPA-ACL</h2>
+  <figure><img src="img/aba_hist.png" alt="Histórico de mensagens entre os agentes" loading="lazy">
+  <figcaption>Um Contract Net de leito completo: CFP, propostas, recusa, aceite e confirmação da reserva.</figcaption></figure>
+
+  <h2>Ficha de cada agente</h2>
+  <figure><img src="img/aba_ags.png" alt="Aba Agentes do painel" loading="lazy">
+  <figcaption>Objetivo, prioridades, sensores, atuadores, comportamentos SPADE e mensagens de cada agente.</figcaption></figure>
+
+  <h2>Resultados: simples × utilidade</h2>
+  <p>Mesmas ligações (sementes 1, 2 e 3), 150 minutos simulados, cidade padrão.</p>
+  <div class="tbl"><table>
+    <tr><th>Indicador</th><th>Simples</th><th>Utilidade</th></tr>
+    <tr><td>Graves atendidos por USA (com médico)</td><td>36%</td><td><b>61%</b></td></tr>
+    <tr><td>Graves dentro da meta (12 min)</td><td><b>61%</b></td><td>56%</td></tr>
+    <tr><td>Tempo médio até a vítima: graves</td><td>13,1 min</td><td>13,7 min</td></tr>
+    <tr><td>Tempo médio até a vítima: leves</td><td>8,9 min</td><td>14,8 min</td></tr>
+    <tr><td>Espera média na fila</td><td>0,9 min</td><td>2,3 min</td></tr>
+  </table></div>
+  <p style="margin-top:12px">A estratégia por utilidade manda 1,7 vez mais médico aos casos graves, ao custo de alguns minutos de espera. É uma troca, não uma vitória em tudo.</p>
+  <figure><img src="img/aba_cmp.png" alt="Aba de comparação de estratégias" loading="lazy">
+  <figcaption>A comparação também roda dentro do painel, com a melhor barra destacada em verde.</figcaption></figure>
+  <figure><img src="img/aba_ind.png" alt="Indicadores da execução" loading="lazy"></figure>
+
+  <h2>Como rodar</h2>
+  <div class="duo">
+    <div>
+      <p>O painel precisa do Python rodando na sua máquina (o GitHub Pages só mostra esta página).</p>
+<pre>git clone https://github.com/Douglas-Univali/samu-sma.git
+cd samu-sma
+python -m venv venv
+venv\Scripts\activate        # Linux/Mac: source venv/bin/activate
+pip install -r requirements.txt
+python painel.py --abrir</pre>
+      <p>Abre em <code>http://localhost:8080</code>. Requer Python 3.10 a 3.14. Testes: <code>python -m unittest discover tests</code>.</p>
+    </div>
+    <img class="cel" src="img/celular.png" alt="Painel no celular" loading="lazy">
+  </div>
+</main>
+
+<footer><div class="wrap">SAMU-SMA · Trabalho de Sistemas Multiagentes</div></footer>
+</body>
+</html>
